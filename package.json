@@ -1,0 +1,26 @@
+{
+  "name": "654global-pickup",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "654Global airline crew ground-transport voice agent — Telnyx Edge Compute function.",
+  "main": "src/index.ts",
+  "scripts": {
+    "types": "telnyx-edge types",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "test:moovex": "node --env-file-if-exists=.env scripts/test-moovex.ts",
+    "test:icabbi": "node --env-file-if-exists=.env scripts/test-icabbi.ts",
+    "test:tools": "node --env-file-if-exists=.env scripts/test-tools-live.ts",
+    "probe:moovex": "node --env-file-if-exists=.env scripts/probe-moovex.ts",
+    "dev": "telnyx-edge dev",
+    "ship": "telnyx-edge ship"
+  },
+  "dependencies": {
+    "@telnyx/edge-runtime": "^0.16.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.6.0"
+  }
+}

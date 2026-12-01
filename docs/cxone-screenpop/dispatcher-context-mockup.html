@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Dispatch Context — 654Global [DEMO]</title>
+<style>
+  :root {
+    --ink: #1c2333;
+    --muted: #5b6474;
+    --line: #e3e7ee;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --navy: #0f2a4a;
+    --navy-soft: #eef3f9;
+    --accent: #0a66c2;
+    --ok: #1a7f4b;      --ok-bg: #e7f5ee;
+    --warn: #8a5a00;    --warn-bg: #fdf3dd;
+    --off: #6a7280;     --off-bg: #eef0f4;
+    --alert: #b3261e;   --alert-bg: #fdecea;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--ink);
+    font-size: 15px; line-height: 1.45; padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  /* Demo banner */
+  .demo-banner {
+    background: repeating-linear-gradient(45deg, #fff7d6, #fff7d6 12px, #fdf0b0 12px, #fdf0b0 24px);
+    border: 1px solid #e4c95c; border-radius: 8px;
+    padding: 10px 16px; margin-bottom: 18px;
+    font-weight: 600; color: #5c4a00; font-size: 13px;
+  }
+  .demo-banner strong { color: #40300a; }
+
+  /* Header card */
+  .header {
+    background: linear-gradient(135deg, var(--navy) 0%, #16406e 100%);
+    color: #fff; border-radius: 12px; padding: 20px 24px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+  }
+  .header .brand { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 42px; height: 42px; border-radius: 10px; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: var(--navy); font-size: 15px; letter-spacing: .5px;
+  }
+  .header h1 { font-size: 18px; font-weight: 650; }
+  .header .sub { color: #b9cbe2; font-size: 13px; margin-top: 2px; }
+  .live-badge {
+    background: #1f8a5b; color: #fff; font-size: 12px; font-weight: 700;
+    padding: 5px 12px; border-radius: 999px; letter-spacing: .4px;
+    display: inline-flex; align-items: center; gap: 7px; margin-top: 6px;
+  }
+  .live-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #7df2ae; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .token-box {
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22);
+    border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #d7e2ef; min-width: 220px;
+  }
+  .token-box .label { color: #a9bdd8; text-transform: uppercase; letter-spacing: .6px; font-size: 10.5px; margin-bottom: 3px; }
+  .token-box code { color: #fff; font-size: 12px; word-break: break-all; }
+  .token-box .exp { margin-top: 5px; color: #ffd77a; font-weight: 600; }
+
+  /* Escalation alert */
+  .escalation {
+    margin-top: 14px; background: var(--alert-bg); border: 1px solid #f2b8b5;
+    border-left: 5px solid var(--alert); border-radius: 10px; padding: 14px 18px;
+  }
+  .escalation .tag { font-size: 11px; font-weight: 800; letter-spacing: .8px; color: var(--alert); text-transform: uppercase; }
+  .escalation p { margin-top: 4px; font-weight: 600; font-size: 15.5px; }
+
+  /* Grid layout */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+  }
+  .card h2 {
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: .9px;
+    color: var(--muted); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .card h2::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--accent); }
+
+  /* Field rows */
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .row:last-child { border-bottom: none; }
+  .row .k { color: var(--muted); font-size: 13px; flex-shrink: 0; }
+  .row .v { text-align: right; font-weight: 600; font-size: 14px; }
+
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+  /* Status chips */
+  .chip { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; letter-spacing: .4px; white-space: nowrap; }
+  .chip.ok   { color: var(--ok);   background: var(--ok-bg); }
+  .chip.warn { color: var(--warn); background: var(--warn-bg); }
+  .chip.off  { color: var(--off);  background: var(--off-bg); }
+  .chip.alert{ color: var(--alert);background: var(--alert-bg); }
+  .chip-inline { margin-left: 8px; transform: translateY(-1px); }
+
+  .muted-v { color: var(--muted); font-weight: 500; }
+
+  /* Notes */
+  .notes li { margin: 7px 0 7px 18px; color: var(--ink); }
+  .notes li::marker { color: var(--accent); }
+
+  /* Legend */
+  .legend {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 18px; margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+    font-size: 12.5px; color: var(--muted);
+  }
+  .legend b { color: var(--ink); font-weight: 650; margin-right: 6px; }
+
+  /* Footer */
+  .footer { margin-top: 18px; text-align: center; color: var(--muted); font-size: 12px; }
+  .footer .disclaimer {
+    margin-top: 8px; padding: 10px 14px; background: var(--navy-soft); border-radius: 8px;
+    color: var(--navy); font-size: 12px; display: inline-block;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="demo-banner">
+    ⚠️ <strong>DEMONSTRATION ONLY</strong> — every value on this page is fictional sample data.
+    This mockup shows 654Global what the dispatcher context card would look like; it is not connected to any production system.
+  </div>
+
+  <div class="header">
+    <div class="brand">
+      <div class="logo-mark">654</div>
+      <div>
+        <h1>Dispatch Context — Live Transfer</h1>
+        <div class="sub">AI-assisted pickup call · context assembled by the 654Global voice assistant</div>
+        <span class="live-badge"><span class="dot"></span> TRANSFERRED FROM AI ASSISTANT</span>
+      </div>
+    </div>
+    <div class="token-box">
+      <div class="label">Proposed URL example</div>
+      <code>dispatch.654global.example/p/kQ7xR2…Mn7Ko</code>
+      <div class="exp">Context link expires in <span id="countdown">15:00</span></div>
+    </div>
+  </div>
+
+  <div class="escalation">
+    <span class="tag">Reason for escalation</span>
+    <p>Caller reports driver not on location — crew member waiting and asked to speak with dispatch.</p>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2>Caller</h2>
+      <div class="row"><span class="k">Callback number</span><span class="v mono">+1 (702) 555-0142</span></div>
+      <div class="row"><span class="k">Crew member name</span>
+        <span class="v muted-v">Not captured by AI
+          <span class="chip warn chip-inline">Caller may confirm</span></span></div>
+      <div class="row"><span class="k">Arrived via</span>
+        <span class="v">Dedicated AI dispatch line (DNIS ···0100)
+          <span class="chip ok chip-inline">AI transfer</span></span></div>
+      <div class="row"><span class="k">Call started</span><span class="v">7:01:12 PM (local)</span></div>
+      <div class="row"><span class="k">Transferred to dispatch</span><span class="v">7:02:38 PM (local)</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Flight & Trip</h2>
+      <div class="row"><span class="k">Flight</span>
+        <span class="v">AA 2847 · American Airlines
+          <span class="chip ok chip-inline">Verified</span></span></div>
+      <div class="row"><span class="k">Reservation ref</span>
+        <span class="v mono">MVX-418292
+          <span class="chip ok chip-inline">Verified</span></span></div>
+      <div class="row"><span class="k">Trip status</span>
+        <span class="v">Scheduled — driver en route
+          <span class="chip ok chip-inline">Live</span></span></div>
+      <div class="row"><span class="k">Departure / destination</span>
+        <span class="v muted-v">Not provided
+          <span class="chip off chip-inline">Caller did not mention</span></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Pickup</h2>
+      <div class="row"><span class="k">Airport</span>
+        <span class="v">Charlotte Douglas Intl (CLT)
+          <span class="chip ok chip-inline">Verified</span></span></div>
+      <div class="row"><span class="k">Pickup location</span>
+        <span class="v">Terminal Lobby — Door 2, curbside
+          <span class="chip warn chip-inline">Caller-stated</span></span></div>
+      <div class="row"><span class="k">Scheduled pickup time</span>
+        <span class="v">7:45 PM (local)
+          <span class="chip ok chip-inline">Verified</span></span></div>
+      <div class="row"><span class="k">Whereabouts now</span>
+        <span class="v">Walking toward Door 2
+          <span class="chip warn chip-inline">Caller-stated</span></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Driver & Vehicle</h2>
+      <div class="row"><span class="k">Driver</span>
+        <span class="v">Marcus T.
+          <span class="chip ok chip-inline">Verified</span></span></div>
+      <div class="row"><span class="k">Vehicle</span>
+        <span class="v">Black Ford Explorer · plate CRC-218
+          <span class="chip ok chip-inline">Verified</span></span></div>
+      <div class="row"><span class="k">Live ETA</span>
+        <span class="v">~7 minutes
+          <span class="chip warn chip-inline">Confirm w/ driver</span></span></div>
+      <div class="row"><span class="k">Driver phone</span>
+        <span class="v muted-v">Not shown on this card
+          <span class="chip off chip-inline">Available in iCabbi</span></span></div>
+    </div>
+
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h2>AI Conversation Notes</h2>
+    <ul class="notes">
+      <li>Trip <span class="mono">MVX-418292</span> located via reservation lookup; caller confirmed details match.</li>
+      <li>Caller was told the driver was en route with a 7-minute ETA; reports not seeing the vehicle at Door 2.</li>
+      <li>No changes to pickup time or location were requested — caller only asked for a person.</li>
+      <li>Caller was kept on the line with a courtesy announcement during the transfer (heard nothing from the dispatch IVR).</li>
+    </ul>
+  </div>
+
+  <div class="legend">
+    <span><span class="chip ok">Verified</span> <b>Confirmed</b> from the reservation/trip system during the call</span>
+    <span><span class="chip warn">Caller-stated</span> <b>Unconfirmed</b> — reported by the caller, not verified</span>
+    <span><span class="chip off">Not provided</span> <b>Unavailable</b> — never mentioned or not exposed</span>
+  </div>
+
+  <div class="footer">
+    This context was collected during the AI-assisted portion of the call and expires automatically.
+    <br>
+    <div class="disclaimer">
+      🧪 Mockup with fictional data — for 654Global / RingCentral review only.
+      Not connected to production APIs; no real customer or crew information.<br>
+      The URL shown above is the <em>proposed production format</em> (placeholder domain, not deployed).
+      This page itself is a local review file.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Simple visual countdown for the demo only.
+  var remaining = 15 * 60;
+  var el = document.getElementById('countdown');
+  setInterval(function () {
+    remaining = Math.max(0, remaining - 1);
+    var m = String(Math.floor(remaining / 60)).padStart(2, '0');
+    var s = String(remaining % 60).padStart(2, '0');
+    el.textContent = m + ':' + s;
+  }, 1000);
+</script>
+</body>
+</html>

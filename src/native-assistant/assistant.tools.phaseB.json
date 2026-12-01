@@ -1,0 +1,204 @@
+{
+  "tools": [
+    {
+      "type": "webhook",
+      "timeout_ms": 10000,
+      "webhook": {
+        "name": "find_crew_trip",
+        "description": "Find the crew member's ground-transportation reservation by their complete flight number (airline code plus number, e.g. AA2551). Call ONLY when the caller has said a flight number in this conversation. Returns the matching reservation (pickup location, scheduled pickup time, destination) or several real candidates with requiresClarification true. Pass the flight number with no spaces.",
+        "url": "https://pickup-source-probe-1aa59e3b-6.telnyxcompute.com/tools/find_crew_trip",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}tools_auth_secret{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "flightNumber": {
+              "type": "string",
+              "description": "Airline code plus flight number with no spaces, e.g. AA2551. Required."
+            },
+            "pickupDate": {
+              "type": "string",
+              "description": "Optional pickup date in YYYY-MM-DD when the caller mentions one."
+            },
+            "pickupType": {
+              "type": "string",
+              "enum": [
+                "airport",
+                "hotel"
+              ],
+              "description": "Optional: whether the pickup is at the airport or a hotel."
+            }
+          },
+          "required": [
+            "flightNumber"
+          ]
+        }
+      }
+    },
+    {
+      "type": "webhook",
+      "timeout_ms": 10000,
+      "webhook": {
+        "name": "get_trip_status",
+        "description": "Get the live status of a reservation that find_crew_trip already returned in this conversation: booking status, whether a driver is assigned and their vehicle, and a live ETA in minutes only when etaStatus is live. Call with the reservationId or tripId from the found reservation.",
+        "url": "https://pickup-source-probe-1aa59e3b-6.telnyxcompute.com/tools/get_trip_status",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}tools_auth_secret{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "reservationId": {
+              "type": "string",
+              "description": "reservationId from find_crew_trip, e.g. 1154389."
+            },
+            "tripId": {
+              "type": "string",
+              "description": "tripId from find_crew_trip when no reservationId is available."
+            },
+            "flightNumber": {
+              "type": "string",
+              "description": "Flight number associated with the reservation, e.g. AA2551."
+            },
+            "scheduledPickupTime": {
+              "type": "string",
+              "description": "scheduledPickupTime from find_crew_trip, e.g. 2026-11-14T10:10:00.000Z."
+            },
+            "pickupType": {
+              "type": "string",
+              "enum": [
+                "airport",
+                "hotel"
+              ]
+            },
+            "selectedPickupLocation": {
+              "type": "string",
+              "description": "The pickup location the caller chose when find_crew_trip required clarification."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "webhook",
+      "timeout_ms": 10000,
+      "webhook": {
+        "name": "get_pickup_instructions",
+        "description": "Tell the crew member where to meet the driver at an airport. Requires an airport code (e.g. CLT, ORD, IAH). Returns the meeting spot and staging instructions.",
+        "url": "https://pickup-source-probe-1aa59e3b-6.telnyxcompute.com/tools/get_pickup_instructions",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}tools_auth_secret{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "airportCode": {
+              "type": "string",
+              "description": "Three-letter airport code, e.g. CLT. Required."
+            },
+            "airline": {
+              "type": "string",
+              "description": "Optional airline name the caller mentions."
+            }
+          },
+          "required": [
+            "airportCode"
+          ]
+        }
+      }
+    },
+    {
+      "type": "webhook",
+      "timeout_ms": 10000,
+      "webhook": {
+        "name": "arm_ivr_option",
+        "description": "Register the current call for automatic IVR Option 2 selection. [DISABLED during gateway hand-off] Do not call this tool: the dispatch IVR is navigated automatically once the transfer connects, so no arming is needed. If called anyway it returns success with no effect and the transfer still proceeds normally.",
+        "url": "https://pickup-source-probe-1aa59e3b-6.telnyxcompute.com/tools/ivr-arm",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}tools_auth_secret{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "preset_body_fields": {
+          "callControlId": "{{call_control_id}}"
+        }
+      }
+    },
+    {
+      "type": "hangup",
+      "timeout_ms": 5000,
+      "hangup": {
+        "description": "REQUIRED closing action. After the caller says they are done (for example \"No, that's all\" or \"That's everything\") and you have spoken your full goodbye (\"Thank you for calling 654Global! Have a great day.\"), call this tool to end the call. Every goodbye must be immediately followed by this tool call in the same response. Never call it while the caller is still speaking or may still want help."
+      }
+    },
+    {
+      "type": "transfer",
+      "timeout_ms": 5000,
+      "transfer": {
+        "description": "Transfer the caller to 654Global's live dispatch team. Call it when the caller asks to speak with a person, or when a hand-off rule applies: trip not found for any airline other than Southwest, trip details that don't match what the caller says, driver missing or not on location with no ETA, a canceled trip, no driver assigned at or near pickup time when the crew is waiting, an Uber or Lyft or alternate-transportation request (never promise one), an airport marked not serviced when a trip was found, an airport with no pickup instructions (Atlanta, Oklahoma City, Rapid City), the pickup spot still not found after two attempts, or a complaint, safety issue, accident, or lost item. Never transfer for a Southwest trip that is not found, or for pickup time or location change requests — give the exact scripted lines instead. Before calling, tell the caller you are connecting them with the dispatch team. The dispatch IVR is navigated automatically once the transfer connects; do not call arm_ivr_option.",
+        "targets": [
+          {
+            "name": "Live Dispatch",
+            "to": "sip:dispatch@654global-dispatch.sip.telnyx.com"
+          }
+        ],
+        "custom_headers": [
+          {
+            "name": "X-Caller-Number",
+            "value": "{{telnyx_end_user_target}}"
+          }
+        ],
+        "from": "+14805367303"
+      }
+    },
+    {
+      "type": "webhook",
+      "timeout_ms": 10000,
+      "webhook": {
+        "name": "confirm_curbside",
+        "description": "Trigger the curbside release for a staging airport AFTER the crew confirms they are physically standing at the pickup spot. Call it with the numeric reservationId (or tripId) that find_crew_trip returned earlier in this conversation — digits only, copied exactly from the tool response, never the flight number. Never call it before the crew confirms they are at the spot. The response tells you exactly what you may honestly say next — read arrivalSay verbatim when present, and never claim a driver was notified or released unless the response says accepted.",
+        "url": "https://pickup-source-probe-1aa59e3b-6.telnyxcompute.com/tools/confirm_curbside",
+        "method": "POST",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{#integration_secret}}tools_auth_secret{{/integration_secret}}"
+          }
+        ],
+        "body_parameters": {
+          "type": "object",
+          "properties": {
+            "reservationId": {
+              "type": "string",
+              "description": "Numeric reservationId from find_crew_trip, e.g. 1154389. Digits only, copied exactly from the tool response — never the flight number. Preferred."
+            },
+            "tripId": {
+              "type": "string",
+              "description": "Numeric tripId from find_crew_trip when no reservationId is available. Digits only — never the flight number."
+            }
+          }
+        }
+      }
+    }
+  ]
+}

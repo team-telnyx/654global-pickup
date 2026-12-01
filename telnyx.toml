@@ -1,0 +1,93 @@
+name = "pickup-source-probe"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+
+# NOTE (deployment adoption, 2026-11-12): the original function record
+# 654global-pickup (0a464265-4fed-426e-ad5a-a6476d5aac0c) is broken
+# platform-side (4x build_ok -> deploy_failed, empty REASON; see
+# TROUBLESHOOTING.md). Deploys now target the healthy function below.
+
+[[secrets]]
+binding = "MOOVEX_CLIENT_ID"
+name = "MOOVEX_CLIENT_ID"
+
+[[secrets]]
+binding = "MOOVEX_CLIENT_SECRET"
+name = "MOOVEX_CLIENT_SECRET"
+
+[[secrets]]
+binding = "ICABBI_APP_KEY"
+name = "ICABBI_APP_KEY"
+
+[[secrets]]
+binding = "ICABBI_SECRET_KEY"
+name = "ICABBI_SECRET_KEY"
+
+[[secrets]]
+binding = "TOOLS_AUTH_SECRET"
+name = "TOOLS_AUTH_SECRET"
+
+# Call Control REST: the [telnyx] binding's proxied command path rejects inbound
+# call legs (90015), so commands go direct to api.telnyx.com with this key —
+# the pattern used by the official edge voice examples.
+[[secrets]]
+binding = "TELNYX_API_KEY"
+name = "TELNYX_API_KEY"
+
+[edge_compute]
+func_id = "1aa59e3b-657b-41ab-8896-c838cc84e205"
+func_name = "pickup-source-probe"
+
+# ── Voice agent (Step 4B) ────────────────────────────────────────────────────
+# Actor binding exposes CrewPickupAgent to call-control webhooks; the telnyx
+# binding gives the zero-credential SDK client (Call Control + AI chat) inside
+# routes and actors alike.
+
+[[actors]]
+binding = "VOICE_AGENT"
+type = "CrewPickupAgent"
+
+# Durable scheduler that presses IVR Option 2 after the native transfer
+# (Step 5B, Option C). Alarm-driven; see src/voice/ivr-scheduler.ts.
+[[actors]]
+binding = "IVR_SCHEDULER"
+type = "IvrDtmfScheduler"
+
+# Pre-bridge live-dispatch hand-off (Step 5B, revised requirement). Dials the
+# RC IVR privately and bridges the caller after navigation; alarm-driven; see
+# src/voice/dispatch-handoff.ts.
+[[actors]]
+binding = "DISPATCH_HANDOFF"
+type = "DispatchHandoff"
+
+[telnyx]
+binding = "TELNYX"
+
+# KV fallback store for the voice agent (used when the actor backend is
+# unavailable, e.g. platform storage quota). Per-call state, 24h TTL.
+[storage.kv.VOICE_KV]
+id = "3915b4be-486a-4bdd-87c5-421933458f47"
+
+[env_vars]
+AI_MODEL = "meta-llama/Llama-3.3-70B-Instruct"
+TTS_VOICE = "Telnyx.Ultra.f786b574-daa5-4673-aa0c-cbe3e8534c02"
+# Step 5B (Option C) safety gate: automatic IVR DTMF stays disabled until this
+# is explicitly set to "true" and approved. With any other value the arm route
+# answers 200 but never arms the scheduler (caller presses 2 manually).
+IVR_ARM_ENABLED = "true"
+# Step 5B pre-bridge handoff: independent feature flag, default OFF. With any
+# other value the dispatch-handoff route answers 200 but never starts the
+# DispatchHandoff actor (no outbound call, no DTMF, no bridge).
+DISPATCH_HANDOFF_ENABLED = "false"
+# Phase B private IVR gateway: separate feature flag, default OFF. When not
+# exactly "true" every gateway webhook falls through to the regular agent
+# flow (pre-Phase-B behavior). Only setting this to "true" enables the
+# webhook-driven DispatchHandoff gateway (filler + private RC dial + DTMF 2 +
+# bridge), never the tool route.
+DISPATCH_GATEWAY_ENABLED = "true"
+# Verified caller-ID passthrough (Cohen priority 1): when "true", the gateway
+# actor dials RC with the crew member's number (from the transfer's
+# X-Caller-Number header) + the diversion check. Any other value keeps the
+# fixed HANDOFF_CALLER_ID — the exact pre-change behavior. Header missing or
+# invalid → fixed id regardless of this flag.
+DISPATCH_HANDOFF_CALLER_PASSTHRU = "true"

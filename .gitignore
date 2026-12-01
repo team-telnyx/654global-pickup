@@ -1,0 +1,20 @@
+# Customer-provided reference documents (contain credentials) — never commit.
+references/
+
+# Dependencies
+node_modules/
+
+# Local Edge dev state and build artifacts
+.telnyx/
+
+# Build output
+dist/
+
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+
+# Logs and OS artifacts
+*.log
+.DS_Store

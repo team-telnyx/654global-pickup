@@ -1,0 +1,56 @@
+{
+  "_comment": "ILLUSTRATIVE SAMPLE ONLY — fictional data. Shows the correlation record shape referenced by docs 01/02/03. Not deployed; not connected to any system.",
+  "recordRef": "ctx_01J9F4A7Q2",
+  "createdAt": "2026-11-24T19:02:24.100Z",
+  "expiresAt": "2026-11-24T19:02:51.020Z",
+  "status": "bridged",
+  "statusHistory": ["dialing", "navigating", "bridged"],
+  "popped": false,
+  "correlation": {
+    "assistantCallControlId": "a1c-8f22-4k91-7d33",
+    "gatewayCallerCallControlId": "gw-4b91-2c07-9a12",
+    "rcCallControlId": "rc-77d0-5e28-1b64",
+    "callSessionId": "sess-3f10-8d72-4c55",
+    "dialedAt": "2026-11-24T19:02:24.100Z",
+    "rcAnsweredAt": "2026-11-24T19:02:32.412Z",
+    "bridgedAt": "2026-11-24T19:02:38.900Z",
+    "callerNumber": "+17025550142",
+    "transferDnis": "+18555550100",
+    "transferPath": "dedicated"
+  },
+  "context": {
+    "flightNumber": "AA2847",
+    "airline": "American Airlines",
+    "airportCode": "CLT",
+    "pickupLocation": "Terminal Lobby — Door 2, curbside",
+    "reservationId": "MVX-418292",
+    "pickupType": "airport",
+    "driver": {
+      "assigned": true,
+      "name": "Marcus T.",
+      "vehicle": "Black Ford Explorer",
+      "plate": "CRC-218",
+      "etaStatus": "live",
+      "etaMinutes": 7
+    },
+    "escalationReason": "Driver not on location — crew waiting, requested dispatcher",
+    "notes": [
+      "Caller identified crew member; trip confirmed via reservation lookup",
+      "Pickup spot confirmed verbally; caller was walking to Door 2",
+      "No changes requested to reservation or pickup time"
+    ]
+  },
+  "pop": {
+    "token": null,
+    "validityMinutes": 15,
+    "oneMintPerToken": true,
+    "viewingSession": {
+      "mode": "cookie-or-bounded-grace",
+      "graceMinutes": 5,
+      "expiresNoLaterThanMint": true
+    },
+    "boundContactId": "1742830-3",
+    "mintedAt": null,
+    "consumedAt": null
+  }
+}
